@@ -9,7 +9,7 @@ const q = s => String(s == null ? '' : s);
 const esc = s => q(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 export async function publish(siteDir = SITE, { force = false, check = false } = {}) {
-  const res = await fetch(SUPA_URL + '/rest/v1/job_ads?select=slug,title,salary,place,body,img_key,image_url,status,updated_at&status=eq.live&order=updated_at.desc',
+  const res = await fetch(SUPA_URL + '/rest/v1/job_ads?select=slug,title,salary,place,body,img_key,image_url,status,updated_at,apply_online&status=eq.live&order=updated_at.desc',
     { headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY } });
   if (!res.ok) throw new Error('read job_ads failed: ' + res.status + ' ' + (await res.text()).slice(0, 200));
   const ads = await res.json();
@@ -21,7 +21,18 @@ export async function publish(siteDir = SITE, { force = false, check = false } =
   const next = {};
   const generated = []; const skipped = []; const removed = [];
   for (const a of ads) {
-    const img = a.image_url || '/og.jpg';
+    const dir = path.join(jobsDir, a.slug);
+    const file = path.join(dir, 'index.html');
+    let prev = '';
+    try { prev = fs.readFileSync(file, 'utf8'); } catch (e) { prev = ''; }
+    const prevHero = (prev.match(/<div class="img"><img src="([^"]+)"/) || [])[1] || '';
+    const prevOg = (prev.match(/og:image" content="([^"]+)"/) || [])[1] || '';
+    const ogFile = ['og/' + a.slug + '.jpg', 'og/card-' + a.slug + '.jpg', 'og/photo-' + a.slug + '.jpg']
+      .find(f => { try { return fs.existsSync(path.join(siteDir, f)); } catch (e) { return false; } });
+    const img = a.image_url || prevHero || (ogFile ? '/' + ogFile : '/og.jpg');
+    const ogImg = a.image_url
+      ? a.image_url
+      : (prevOg || (img.startsWith('data:') ? SITE_URL + '/og.jpg' : (img.startsWith('/') ? SITE_URL + img : img)));
     const body = q(a.body);
     const desc = body.replace(/\s+/g, ' ').trim().slice(0, 150) + ' ... للتواصل: 01017684344';
     const jsonld = JSON.stringify({
@@ -40,12 +51,11 @@ export async function publish(siteDir = SITE, { force = false, check = false } =
       .replaceAll('{{SLUG}}', esc(a.slug))
       .replaceAll('{{BODY}}', esc(body))
       .replaceAll('{{IMG_URL}}', img.startsWith('/') ? SITE_URL + img : img)
+      .replaceAll('{{OG_URL}}', ogImg)
       .replaceAll('{{WA}}', wa)
       .replaceAll('{{CHIPS}}', chips)
       .replaceAll('{{JSONLD}}', jsonld.replace(/</g, '\\u003c'));
     const hash = crypto.createHash('sha1').update(JSON.stringify([a.title, body, a.image_url || '', a.place || ''])).digest('hex').slice(0, 12);
-    const dir = path.join(jobsDir, a.slug);
-    const file = path.join(dir, 'index.html');
     const existed = fs.existsSync(file);
     const known = man[a.slug];
     if (!force && existed && known === hash) { skipped.push(a.slug); }
@@ -62,7 +72,7 @@ export async function publish(siteDir = SITE, { force = false, check = false } =
     }
   }
   if (!check) fs.writeFileSync(manPath, JSON.stringify(next, null, 1));
-  const jobsJson = ads.map(a => ({ id: a.slug, slug: a.slug, title: a.title, img: a.img_key || 'security', text: q(a.body), image_url: a.image_url || '', salary: a.salary || '', place: a.place || '' }));
+  const jobsJson = ads.map(a => ({ id: a.slug, slug: a.slug, title: a.title, img: a.img_key || 'security', text: q(a.body), image_url: a.image_url || '', salary: a.salary || '', place: a.place || '', apply_online: !!a.apply_online }));
   if (!check) fs.writeFileSync(path.join(jobsDir, 'jobs.json'), JSON.stringify(jobsJson, null, 1));
   return { check, live: ads.length, generated, skipped, removed, at: new Date().toISOString() };
 }

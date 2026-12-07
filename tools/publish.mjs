@@ -1,0 +1,72 @@
+import fs from 'fs'; import path from 'path'; import crypto from 'crypto';
+const SUPA_URL = process.env.SUPABASE_URL || 'https://khbomggvucvqarweveyu.supabase.co';
+const SUPA_KEY = process.env.SUPABASE_KEY || 'sb_publishable_QzqxquGyk_mEnRWpyv20Vg_Lft5DVkl';
+const SITE = process.argv[2] || '/home/sandbox/preview-site';
+const TPL = fs.readFileSync(new URL('./template.html', import.meta.url), 'utf8');
+const SITE_URL = 'https://sve-eg.github.io';
+
+const q = s => String(s == null ? '' : s);
+const esc = s => q(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+export async function publish(siteDir = SITE, { force = false, check = false } = {}) {
+  const res = await fetch(SUPA_URL + '/rest/v1/job_ads?select=slug,title,salary,place,body,img_key,image_url,status,updated_at&status=eq.live&order=updated_at.desc',
+    { headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY } });
+  if (!res.ok) throw new Error('read job_ads failed: ' + res.status + ' ' + (await res.text()).slice(0, 200));
+  const ads = await res.json();
+  const jobsDir = path.join(siteDir, 'jobs');
+  fs.mkdirSync(jobsDir, { recursive: true });
+  const manPath = path.join(jobsDir, '_manifest.json');
+  let man = {};
+  try { man = JSON.parse(fs.readFileSync(manPath, 'utf8')); } catch (e) { man = {}; }
+  const next = {};
+  const generated = []; const skipped = []; const removed = [];
+  for (const a of ads) {
+    const img = a.image_url || '/og.jpg';
+    const body = q(a.body);
+    const desc = body.replace(/\s+/g, ' ').trim().slice(0, 150) + ' ... للتواصل: 01017684344';
+    const jsonld = JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'JobPosting', title: 'وظائف ' + a.title,
+      description: body, datePosted: (a.updated_at || '').slice(0, 10),
+      hiringOrganization: { '@type': 'Organization', name: 'SVE', sameAs: SITE_URL + '/' },
+      jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressCountry: 'EG', addressLocality: a.place || 'مصر' } },
+      directApply: false, url: SITE_URL + '/jobs/' + a.slug + '/'
+    });
+    const chips = ads.filter(x => x.slug !== a.slug).slice(0, 13)
+      .map(x => '<a href="/jobs/' + esc(x.slug) + '/">' + esc(x.title) + '</a>').join('');
+    const wa = encodeURIComponent('السلام عليكم، عايز أقدم على وظيفة: ' + a.title + '\nلينك الوظيفة: ' + SITE_URL + '/jobs/' + a.slug + '/');
+    const html = TPL
+      .replaceAll('{{TITLE}}', esc(a.title))
+      .replaceAll('{{DESC}}', esc(desc))
+      .replaceAll('{{SLUG}}', esc(a.slug))
+      .replaceAll('{{BODY}}', esc(body))
+      .replaceAll('{{IMG_URL}}', img.startsWith('/') ? SITE_URL + img : img)
+      .replaceAll('{{WA}}', wa)
+      .replaceAll('{{CHIPS}}', chips)
+      .replaceAll('{{JSONLD}}', jsonld.replace(/</g, '\\u003c'));
+    const hash = crypto.createHash('sha1').update(JSON.stringify([a.title, body, a.image_url || '', a.place || ''])).digest('hex').slice(0, 12);
+    const dir = path.join(jobsDir, a.slug);
+    const file = path.join(dir, 'index.html');
+    const existed = fs.existsSync(file);
+    const known = man[a.slug];
+    if (!force && existed && known === hash) { skipped.push(a.slug); }
+    else if (!force && existed && !known) { skipped.push(a.slug); }   // hand-made page: keep as is
+    else if (check) { generated.push(a.slug + ' (would build)'); }
+    else { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, html); generated.push(a.slug); }
+    next[a.slug] = hash;
+  }
+  for (const slug of Object.keys(man)) {
+    if (!next[slug]) {
+      const dir = path.join(jobsDir, slug);
+      if (check) { if (fs.existsSync(dir)) removed.push(slug + ' (would remove)'); }
+      else if (fs.existsSync(dir)) { fs.rmSync(dir, { recursive: true, force: true }); removed.push(slug); }
+    }
+  }
+  if (!check) fs.writeFileSync(manPath, JSON.stringify(next, null, 1));
+  const jobsJson = ads.map(a => ({ id: a.slug, slug: a.slug, title: a.title, img: a.img_key || 'security', text: q(a.body), image_url: a.image_url || '', salary: a.salary || '', place: a.place || '' }));
+  if (!check) fs.writeFileSync(path.join(jobsDir, 'jobs.json'), JSON.stringify(jobsJson, null, 1));
+  return { check, live: ads.length, generated, skipped, removed, at: new Date().toISOString() };
+}
+
+if (import.meta.url === 'file://' + process.argv[1]) {
+  publish(process.argv[2] || SITE, { check: process.argv.includes('--check') }).then(r => console.log(JSON.stringify(r, null, 1))).catch(e => { console.error(e); process.exit(1); });
+}

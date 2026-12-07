@@ -52,8 +52,6 @@
     if (!allow && f.method.value !== office.value) {
       try { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(f.method, office.value); }
       catch (e) { f.method.value = office.value; }
-      f.method.dispatchEvent(new Event('change', { bubbles: true }));
-      f.method.dispatchEvent(new Event('input', { bubbles: true }));
     }
     var lab = f.method.closest('label');
     if (!lab) return;
@@ -208,6 +206,7 @@
   }, true);
 
   document.addEventListener('input', function (e) {
+    setTimeout(applyMethodRule, 0);
     var f = F(); if (!f) return;
     for (var k in f) {
       if (f[k] === e.target) {

@@ -52,6 +52,8 @@
     if (!allow && f.method.value !== office.value) {
       try { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(f.method, office.value); }
       catch (e) { f.method.value = office.value; }
+      f.method.dispatchEvent(new Event('change', { bubbles: true }));
+      f.method.dispatchEvent(new Event('input', { bubbles: true }));
     }
     var lab = f.method.closest('label');
     if (!lab) return;
@@ -123,6 +125,9 @@
   }
 
   function payload(f) {
+    var allow = allowsOnline(f.job.value);
+    var office = findOpt(f.method, 'من المقر');
+    var method = (!allow && office) ? office.value : f.method.value;
     return {
       full_name: f.name.value.trim(),
       phone: cleanPhone(f.phone.value),
@@ -130,7 +135,7 @@
       qualification: (f.qual.value || '').trim() || null,
       job_title: f.job.value,
       advertiser_code: (f.code.value || '').trim(),
-      apply_method: f.method.value,
+      apply_method: method,
       apply_date: f.date.value,
       notes: (f.notes.value || '').trim() || null
     };

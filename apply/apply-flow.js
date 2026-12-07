@@ -187,13 +187,6 @@
   function paintStatus() {
     if (state.saved === null) return;
     fixReceipt();
-    if (!receiptShown()) return;
-    var actions = document.querySelector('.se-actions');
-    if (!actions || document.getElementById('sve-save-status')) return;
-    var p = document.createElement('p');
-    p.id = 'sve-save-status'; p.className = 'se-muted se-c'; p.style.fontSize = '13px';
-    p.textContent = 'التسجيل بيتحفظ بشكل مؤقت، ومش تسجيل رسمي.';
-    actions.parentNode.insertBefore(p, actions);
   }
   new MutationObserver(paintStatus).observe(document.body, { childList: true, subtree: true });
 

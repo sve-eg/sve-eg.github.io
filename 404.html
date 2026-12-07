@@ -23,6 +23,39 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/entry.css">
+<style id="sve-mobile">
+.se-cap{display:none}
+@media (max-width:640px){
+  .se-thumbs{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:10px!important}
+  .se-thumbs .se-thumb{width:auto!important;margin:0!important;display:flex!important;flex-direction:column!important;text-decoration:none!important}
+  .se-thumbs .se-thumb img{width:100%!important;height:auto!important;aspect-ratio:1/1;object-fit:cover;border-radius:14px}
+  .se-cap{display:block;margin-top:6px;font-size:12.5px;line-height:1.45;color:#ece7da;text-align:center;font-weight:600;text-decoration:none!important}
+  #top a[href*="wa.me"]{width:44px!important;height:44px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;background:rgba(37,211,102,.14)!important}
+  #top a[href*="wa.me"] svg{width:24px!important;height:24px!important}
+}
+</style>
 </head>
-<body><div id="root"></div><script src="/entry.js"></script></body>
+<body><div id="root"></div><script>try{var x=new XMLHttpRequest();x.open("GET","/jobs/jobs.json",false);x.send(null);if(x.status===200){var d=JSON.parse(x.responseText);if(d&&d.length)window.__SVE_JOBS__=d;}}catch(e){}</script>
+<script src="/entry.js"></script><script>
+(function(){
+  var mq=window.matchMedia('(max-width:640px)');
+  function addCaps(){
+    if(!mq.matches) return;
+    var thumbs=document.querySelectorAll('.se-thumb');
+    for(var i=0;i<thumbs.length;i++){
+      var a=thumbs[i]; if(a.querySelector('.se-cap')) continue;
+      var im=a.querySelector('img'); if(!im||!im.alt) continue;
+      var sp=document.createElement('span'); sp.className='se-cap'; sp.textContent=im.alt; a.appendChild(sp);
+    }
+  }
+  var t=null;
+  function schedule(){ if(t) return; t=setTimeout(function(){t=null;addCaps();},180); }
+  document.addEventListener('DOMContentLoaded',schedule);
+  window.addEventListener('load',schedule);
+  window.addEventListener('resize',schedule);
+  try{ new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+  setTimeout(schedule,600); setTimeout(schedule,1600); setTimeout(schedule,3200);
+})();
+</script>
+</body>
 </html>

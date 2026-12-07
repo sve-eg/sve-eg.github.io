@@ -3,7 +3,8 @@
   var state = { saved: null, busy: false, pass: false };
 
   var CSS = '.pf-err{display:block;color:#ff8a80;font-size:12px;margin-top:6px;line-height:1.6}'
-    + '.pf-bad{border-color:#e05555 !important;box-shadow:0 0 0 2px rgba(224,85,85,.18) !important}';
+    + '.pf-bad{border-color:#e05555 !important;box-shadow:0 0 0 2px rgba(224,85,85,.18) !important}'
+    + '.pf-note{display:block;color:#f0c35a;font-size:12px;margin-top:6px;line-height:1.6}';
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
   function F() {
@@ -23,6 +24,64 @@
       notes: form.querySelector('textarea')
     };
   }
+
+  var onlineJobs = null, hookedSel = null, tries = 0;
+
+  function allowsOnline(title) {
+    if (onlineJobs) return onlineJobs[title] === 1;
+    return /كول سنتر|call ?center/i.test(title || '');
+  }
+
+  function findOpt(sel, val) {
+    return [].slice.call(sel.options).filter(function (o) { return o.value === val; })[0] || null;
+  }
+
+  function applyMethodRule() {
+    var f = F(); if (!f || !f.job || !f.method) return;
+    var online = findOpt(f.method, 'أونلاين');
+    var office = findOpt(f.method, 'من المقر');
+    if (!online || !office) return;
+    if (!f.job.value) {
+      if (online.disabled) online.disabled = false;
+      var lab0 = f.method.closest('label'); var n0 = lab0 && lab0.querySelector('.pf-note');
+      if (n0) n0.remove();
+      return;
+    }
+    var allow = allowsOnline(f.job.value);
+    if (online.disabled === allow) online.disabled = !allow;
+    if (!allow && f.method.value !== office.value) {
+      try { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(f.method, office.value); }
+      catch (e) { f.method.value = office.value; }
+    }
+    var lab = f.method.closest('label');
+    if (!lab) return;
+    var n = lab.querySelector('.pf-note');
+    if (!allow && !n) {
+      n = document.createElement('span'); n.className = 'pf-note';
+      n.textContent = 'الوظيفة دي التقديم عليها من المقر بس.';
+      lab.appendChild(n);
+    } else if (allow && n) { n.remove(); }
+  }
+
+  function hookJob() {
+    var f = F();
+    if (!f || !f.job) { if (tries++ < 40) setTimeout(hookJob, 300); return; }
+    if (f.job !== hookedSel) {
+      hookedSel = f.job;
+      f.job.addEventListener('change', applyMethodRule);
+      if (!window.__sveMethodTimer) window.__sveMethodTimer = setInterval(applyMethodRule, 500);
+    }
+    applyMethodRule();
+  }
+
+  fetch('/jobs/jobs.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (list) {
+    if (Array.isArray(list)) {
+      onlineJobs = {};
+      list.forEach(function (j) { if (j && j.apply_online) onlineJobs[j.title] = 1; });
+    }
+    hookJob();
+  }).catch(function () { hookJob(); });
+  hookJob();
 
   function cleanPhone(v) {
     return (v || '').replace(/[٠-٩]/g, function (d) { return digits.indexOf(d); })
@@ -65,16 +124,15 @@
 
   function payload(f) {
     return {
-      name: f.name.value.trim(),
+      full_name: f.name.value.trim(),
       phone: cleanPhone(f.phone.value),
       governorate: f.gov.value,
       qualification: (f.qual.value || '').trim() || null,
-      job: f.job.value,
+      job_title: f.job.value,
       advertiser_code: (f.code.value || '').trim(),
-      method: f.method.value,
-      appointment_date: f.date.value,
-      notes: (f.notes.value || '').trim() || null,
-      source: 'apply-page'
+      apply_method: f.method.value,
+      apply_date: f.date.value,
+      notes: (f.notes.value || '').trim() || null
     };
   }
 
@@ -125,6 +183,7 @@
     if (state.pass) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (state.busy) return;
+    applyMethodRule();
     if (!validate(true)) return;
     var f = F(); if (!f) return;
 

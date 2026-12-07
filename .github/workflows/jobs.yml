@@ -5,7 +5,7 @@ name: Publish job ads
 env:
   DRY_RUN: "1"
   SUPABASE_URL: "https://khbomggvucvqarweveyu.supabase.co"
-  SUPABASE_KEY: "sb_publishable_QzqxquGyk_mEnRWpyv20Vg_Lft5DVkl"   # publishable key: public by design, same one the pages use
+  SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}   # repository secret; never a literal in this file
 
 on:
   schedule:

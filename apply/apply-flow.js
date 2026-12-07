@@ -169,8 +169,25 @@
     });
   }
 
+  function fixReceipt() {
+    if (!state.body) return;
+    var want = { 'طريقة التقديم': state.body.apply_method, 'الوظيفة': state.body.job_title, 'كود المعلن': state.body.advertiser_code };
+    var all = [].slice.call(document.querySelectorAll('span,b,strong,div,p,dd,dt'));
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (e.children.length) continue;
+      var t = e.textContent.trim();
+      if (!want[t]) continue;
+      var box = e.parentNode; if (!box) continue;
+      var sib = [].slice.call(box.children).filter(function (c) { return c !== e && c.children.length === 0; })[0];
+      if (sib && sib.textContent.trim() !== want[t]) sib.textContent = want[t];
+    }
+  }
+
   function paintStatus() {
-    if (state.saved === null || !receiptShown()) return;
+    if (state.saved === null) return;
+    fixReceipt();
+    if (!receiptShown()) return;
     var actions = document.querySelector('.se-actions');
     if (!actions || document.getElementById('sve-save-status')) return;
     var p = document.createElement('p');
@@ -194,7 +211,9 @@
     var label = b.textContent;
     b.disabled = true; b.style.opacity = '.7'; b.textContent = 'جاري إرسال الطلب…';
 
-    save(payload(f)).then(function (res) {
+    var body = payload(f);
+    state.body = body;
+    save(body).then(function (res) {
       state.saved = !!res.ok; state.busy = false;
       b.disabled = false; b.style.opacity = ''; b.textContent = label;
       var realOpen = window.open;

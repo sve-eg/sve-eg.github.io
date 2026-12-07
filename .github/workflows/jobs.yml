@@ -3,7 +3,7 @@ name: Publish job ads
 # CHECK MODE until the deploy is approved: reads the database and prints what it would
 # build, writes nothing, commits nothing. Flip DRY_RUN to "0" to start publishing.
 env:
-  DRY_RUN: "1"
+  DRY_RUN: "0"
   SUPABASE_URL: "https://khbomggvucvqarweveyu.supabase.co"
   SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}   # repository secret; never a literal in this file
 

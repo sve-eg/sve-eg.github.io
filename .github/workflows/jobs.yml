@@ -1,0 +1,50 @@
+name: Publish job ads
+
+# CHECK MODE until the deploy is approved: reads the database and prints what it would
+# build, writes nothing, commits nothing. Flip DRY_RUN to "0" to start publishing.
+env:
+  DRY_RUN: "1"
+  SUPABASE_URL: "https://khbomggvucvqarweveyu.supabase.co"
+  SUPABASE_KEY: "sb_publishable_QzqxquGyk_mEnRWpyv20Vg_Lft5DVkl"   # publishable key: public by design, same one the pages use
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+  repository_dispatch:
+    types: [publish-ads]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-ads
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Read the live ads and report what would change
+        run: |
+          if [ "$DRY_RUN" = "1" ]; then
+            node tools/publish.mjs . --check
+          else
+            node tools/publish.mjs .
+          fi
+
+      - name: Commit what changed
+        if: env.DRY_RUN != '1'
+        run: |
+          git config user.name "sve-publish-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add jobs
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "publish job ads $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push

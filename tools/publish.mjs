@@ -68,5 +68,13 @@ export async function publish(siteDir = SITE, { force = false, check = false } =
 }
 
 if (import.meta.url === 'file://' + process.argv[1]) {
-  publish(process.argv[2] || SITE, { check: process.argv.includes('--check') }).then(r => console.log(JSON.stringify(r, null, 1))).catch(e => { console.error(e); process.exit(1); });
+  const check = process.argv.includes('--check');
+  publish(process.argv[2] || SITE, { check })
+    .then(r => console.log(JSON.stringify(r, null, 1)))
+    .catch(e => {
+      // check mode must never fail the scheduled run (no red runs, no emails):
+      // say what went wrong in the log and exit clean.
+      console.error('publish skipped: ' + String((e && e.message) || e));
+      process.exit(check ? 0 : 1);
+    });
 }

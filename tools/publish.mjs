@@ -35,9 +35,17 @@ export async function publish(siteDir = SITE, { force = false, check = false } =
       : (prevOg || (img.startsWith('data:') ? SITE_URL + '/og.jpg' : (img.startsWith('/') ? SITE_URL + img : img)));
     const body = q(a.body);
     const desc = body.replace(/\s+/g, ' ').trim().slice(0, 150) + ' ... للتواصل: 01017684344';
+    const datePosted = (a.updated_at || '').slice(0, 10);
+    let validThrough;
+    try { const t = Date.parse(datePosted + 'T00:00:00Z'); if (!isNaN(t)) validThrough = new Date(t + 90 * 86400000).toISOString().slice(0, 10); } catch (e) { validThrough = undefined; }
+    let employmentType = 'FULL_TIME';
+    try { const hrs = (body.match(/(\d+)\s*ساع/) || [])[1]; if (hrs && Number(hrs) <= 5) employmentType = 'PART_TIME'; if (/بارت\s*تايم|part[\s-]*time/i.test(body)) employmentType = 'PART_TIME'; } catch (e) { employmentType = 'FULL_TIME'; }
+    let baseSalary;
+    try { const nums = (q(a.salary).match(/\d[\d,]*/g) || []).map(s => Number(s.replace(/,/g, ''))).filter(n => n >= 100); if (nums.length) { const unit = /يوم/.test(q(a.salary)) ? 'DAY' : (/ساع/.test(q(a.salary)) ? 'HOUR' : 'MONTH'); const v = nums.length >= 2 ? { '@type': 'QuantitativeValue', unitText: unit, minValue: Math.min(...nums), maxValue: Math.max(...nums) } : { '@type': 'QuantitativeValue', unitText: unit, value: nums[0] }; baseSalary = { '@type': 'MonetaryAmount', currency: 'EGP', value: v }; } } catch (e) { baseSalary = undefined; }
+
     const jsonld = JSON.stringify({
       '@context': 'https://schema.org', '@type': 'JobPosting', title: 'وظائف ' + a.title,
-      description: body, datePosted: (a.updated_at || '').slice(0, 10),
+      description: body, datePosted: datePosted, validThrough: validThrough, employmentType: employmentType, baseSalary: baseSalary,
       hiringOrganization: { '@type': 'Organization', name: 'SVE', sameAs: SITE_URL + '/' },
       jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressCountry: 'EG', addressLocality: a.place || 'مصر' } },
       directApply: false, url: SITE_URL + '/jobs/' + a.slug + '/'

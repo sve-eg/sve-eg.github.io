@@ -1,5 +1,16 @@
 [
  {
+  "id": "security-shorouk",
+  "slug": "security-shorouk",
+  "title": "أفراد أمن – الشروق",
+  "img": "shorouk",
+  "text": "مطلوب أفراد أمن لمشروع سكني في الشروق. السن من 21 إلى 40، مؤهل متوسط، خبرة غير مطلوبة، توفير سكن ومواصلات.",
+  "image_url": "",
+  "salary": "10000 جنيه شهرياً",
+  "place": "الشروق – القاهرة",
+  "apply_online": false
+ },
+ {
   "id": "cashier-arab-mall",
   "slug": "cashier-arab-mall",
   "title": "كاشير – مول العرب",
@@ -8,17 +19,6 @@
   "image_url": "",
   "salary": "7500 جنيه شهرياً",
   "place": "6 أكتوبر – الجيزة",
-  "apply_online": false
- },
- {
-  "id": "security-shorouk",
-  "slug": "security-shorouk",
-  "title": "أفراد أمن – الشروق",
-  "img": "shorouk",
-  "text": "مطلوب أفراد أمن لمشروع سكني في الشروق. السن من 21 إلى 40، مؤهل متوسط، خبرة غير مطلوبة، توفير سكن ومواصلات.",
-  "image_url": "",
-  "salary": "9000 جنيه شهرياً",
-  "place": "الشروق – القاهرة",
   "apply_online": false
  },
  {

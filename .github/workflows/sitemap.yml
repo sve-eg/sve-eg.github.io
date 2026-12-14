@@ -1,0 +1,54 @@
+name: Regenerate sitemap
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/jobs.json'
+      - '.github/workflows/sitemap.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sitemap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build sitemap.xml from jobs/jobs.json
+        run: |
+          python3 - <<'PY'
+          import json
+          jobs = json.load(open('jobs/jobs.json', encoding='utf-8'))
+          base = 'https://sve-eg.github.io/'
+          urls = [base]
+          seen = set()
+          for job in jobs:
+              slug = job.get('slug') or job.get('id')
+              if not slug or slug in seen:
+                  continue
+              seen.add(slug)
+              urls.append(base + 'jobs/' + slug + '/')
+          lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+                   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+          lines += ['  <url><loc>%s</loc></url>' % u for u in urls]
+          lines.append('</urlset>')
+          with open('sitemap.xml', 'w', encoding='utf-8') as f:
+              f.write('\n'.join(lines) + '\n')
+          print('wrote', len(urls), 'urls')
+          PY
+
+      - name: Commit sitemap.xml if it changed
+        run: |
+          if git diff --quiet -- sitemap.xml; then
+            echo "sitemap.xml already current"
+            exit 0
+          fi
+          git config user.name "sve-sitemap-bot"
+          git config user.email "sitemap-bot@users.noreply.github.com"
+          git add sitemap.xml
+          git commit -m "chore: regenerate sitemap.xml from jobs.json"
+          git push

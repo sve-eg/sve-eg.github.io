@@ -34,7 +34,7 @@ export async function publish(siteDir = SITE, { force = false, check = false } =
       ? a.image_url
       : (prevOg || (img.startsWith('data:') ? SITE_URL + '/og.jpg' : (img.startsWith('/') ? SITE_URL + img : img)));
     const body = q(a.body);
-    const desc = body.replace(/\s+/g, ' ').trim().slice(0, 150) + ' ... للتواصل: 01017684344';
+    const desc = body.replace(/\s+/g, ' ').trim().slice(0, 150) + ' ... للتواصل: 01102344195';
     const datePosted = (a.updated_at || '').slice(0, 10);
     let validThrough;
     try { const t = Date.parse(datePosted + 'T00:00:00Z'); if (!isNaN(t)) validThrough = new Date(t + 90 * 86400000).toISOString().slice(0, 10); } catch (e) { validThrough = undefined; }

@@ -1,0 +1,39 @@
+name: One-off cashier job rename
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rename the job to كاشير and remove this workflow
+        run: |
+          python3 - <<'PY'
+          old = "كاشير – مول العرب"
+          new = "كاشير"
+          for f in ["jobs/cashier-arab-mall/index.html", "jobs/jobs.json"]:
+              s = open(f, encoding="utf-8").read()
+              n = s.replace(old, new)
+              open(f, "w", encoding="utf-8").write(n)
+              print(f, "replaced", s.count(old), "left", n.count(old))
+          PY
+          git rm -q .github/workflows/cashier-rename.yml
+
+      - name: Commit and push
+        run: |
+          git config user.name "sve-site-bot"
+          git config user.email "site-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Rename the cashier job to كاشير"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "push failed, retrying"; sleep 5; git pull --rebase origin main || true
+          done
+          exit 1
